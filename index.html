@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+  <meta charset="UTF-8" />
+  <title>FSDA – Harta e Ndotjes së Ajrit | Pogradec</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #0b1c2d;
+      color: white;
+    }
+
+    header {
+      text-align: center;
+      padding: 20px;
+      font-size: 26px;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+
+    #map {
+      width: 100%;
+      height: 90vh;
+    }
+
+    .popup-title {
+      font-weight: bold;
+      font-size: 16px;
+      margin-bottom: 6px;
+    }
+  </style>
+</head>
+<body>
+
+<header>FSDA – Harta Interaktive e Ndotjes së Ajrit (Pogradec)</header>
+<div id="map"></div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+  // =====================
+  // HARTA
+  // =====================
+  const map = L.map('map').setView([40.9025, 20.6522], 13);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap'
+  }).addTo(map);
+
+  // =====================
+  // ZONAT
+  // =====================
+
+  const zones = [
+    {
+      name: "Qendra e Pogradecit",
+      coords: [40.9032, 20.6515],
+      color: "red",
+      pm25: [38, 52, 65, 58, 45],
+      pm10: [55, 72, 90, 80, 68],
+      no2:  [22, 30, 35, 33, 28],
+      id: "Qender"
+    },
+    {
+      name: "Buçimas (SH3)",
+      coords: [40.8928, 20.6592],
+      color: "orange",
+      pm25: [28, 35, 48, 42, 30],
+      pm10: [45, 60, 70, 65, 50],
+      no2:  [18, 22, 28, 25, 20],
+      id: "Buçimas"
+    },
+    {
+      name: "Gurras (SH64)",
+      coords: [40.8855, 20.6780],
+      color: "darkred",
+      pm25: [45, 60, 78, 70, 55],
+      pm10: [70, 90, 110, 100, 85],
+      no2:  [30, 38, 45, 42, 35],
+      id: "Gurras"
+    }
+  ];
+
+  zones.forEach(zone => {
+    L.circle(zone.coords, {
+      color: zone.color,
+      fillColor: zone.color,
+      fillOpacity: 0.4,
+      radius: 400
+    }).addTo(map).bindPopup(`
+      <div class="popup-title">${zone.name}</div>
+      <canvas id="pm25${zone.id}" width="240" height="120"></canvas>
+      <canvas id="pm10${zone.id}" width="240" height="120"></canvas>
+      <canvas id="no2${zone.id}" width="240" height="120"></canvas>
+    `);
+  });
+
+  // =====================
+  // GRAFIKËT
+  // =====================
+  map.on('popupopen', function () {
+
+    function createChart(id, label, data) {
+      const canvas = document.getElementById(id);
+      if (!canvas || canvas.chart) return;
+
+      canvas.chart = new Chart(canvas, {
+        type: 'line',
+        data: {
+          labels: ['08:00', '10:00', '12:00', '14:00', '16:00'],
+          datasets: [{
+            label: label,
+            data: data,
+            borderWidth: 2,
+            tension: 0.4
+          }]
+        },
+        options: {
+          responsive: false,
+          scales: {
+            y: { beginAtZero: true }
+          }
+        }
+      });
+    }
+
+    zones.forEach(z => {
+      createChart(`pm25${z.id}`, 'PM2.5 (µg/m³)', z.pm25);
+      createChart(`pm10${z.id}`, 'PM10 (µg/m³)', z.pm10);
+      createChart(`no2${z.id}`, 'NO₂ (ppb)', z.no2);
+    });
+  });
+</script>
+
+</body>
+</html>
